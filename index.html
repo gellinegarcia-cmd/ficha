@@ -160,6 +160,21 @@
   #barra-dias button { min-height: 40px; padding: 4px 11px; white-space: nowrap; border-radius: 999px; border: 1px solid #111827; background: #fff; font: 600 14px system-ui, -apple-system, sans-serif; color: #111827; cursor: pointer; }
   #marcados-cuantos button.rango { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid #2563EB; background: #2563EB; color: #fff; font: 600 14px system-ui, -apple-system, sans-serif; cursor: pointer; }
   #barra-dias button.cerrar { border-color: #D1D5DB; color: #4B5563; }
+  /* Chat más chico: el calendario es lo principal; el chat se desliza. */
+  .mensajes { max-height: 30vh; overflow-y: auto; overscroll-behavior: contain; }
+  body.escribiendo .mensajes { max-height: 20vh; }
+  #sugeridas { flex-basis: 100%; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  #sugeridas button { white-space: nowrap; min-height: 36px; padding: 4px 9px; letter-spacing: -0.1px; border-radius: 999px; border: 1px solid #D1D5DB; background: #fff; font: 600 12.5px system-ui, -apple-system, sans-serif; color: #374151; cursor: pointer; }
+  /* Atrás: arriba a la izquierda en toda pantalla que no sea la principal. */
+  .atras { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 14px 4px 4px; border: none; background: none; font: 700 16px system-ui, -apple-system, sans-serif; color: #111827; cursor: pointer; margin: 0 0 4px -4px; }
+  /* Mi servicio: el calendario del sector. */
+  .sector .d2 { aspect-ratio: auto; min-height: 62px; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 3px 1px; gap: 1px; }
+  .sector .d2 .n { font: 700 13px system-ui, -apple-system, sans-serif; text-align: center; }
+  .sector .d2 .q { font: 600 9.5px/1.15 system-ui, -apple-system, sans-serif; color: #374151; text-align: center; white-space: nowrap; overflow: hidden; }
+  .sector .d2.a-cubrir { box-shadow: inset 0 0 0 3px #EA580C; }
+  .sector .d2.elegido { outline: 3px solid #2563EB; outline-offset: 1px; }
+  .sector .leyenda2 .muestra { min-height: 0; height: 12px; width: 12px; padding: 0; }
+  .muestra.a-cubrir { background: #fff; box-shadow: inset 0 0 0 2px #EA580C; }
   .d2.hoy { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .leyenda2 { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; font-size: 12px; color: #6B7280; margin-top: 10px; }
   .leyenda2 span { display: inline-flex; align-items: center; gap: 4px; }
@@ -222,7 +237,7 @@
 <nav id="nav" hidden></nav>
 <div id="guardando" hidden role="status">Guardando…</div>
 <script>
-window.GUARDIAS_CONFIG = {"servidor":"https://script.google.com/macros/s/AKfycbz7o_6xHt-R5AtmpyQqwwa8rpPt6Ra7hLf6owNOt-jf-jNOuLDMMVgP7r4jcOh0w1dq/exec","url_app":"https://gellinegarcia-cmd.github.io/ficha/","firebase":{"apiKey":"AIzaSyB_3AA35fiDRcNsSRfFOJVUDdpAo551Zuc","authDomain":"guardias-upa.firebaseapp.com","projectId":"guardias-upa","storageBucket":"guardias-upa.firebasestorage.app","messagingSenderId":"44210436745","appId":"1:44210436745:web:4d50d83aecbdcd77896458"},"vapidKey":"BE-1r89cGm5mONa8nqprE4BJtcCJAcDHusk4iW9GaUkZa7Oxjq4SV0xD-X41So1b-YofHgr7kJY7hMwTa8y5tuE","instalable":true,"version":"2026-12-10 20:13"};
+window.GUARDIAS_CONFIG = {"servidor":"https://script.google.com/macros/s/AKfycbz7o_6xHt-R5AtmpyQqwwa8rpPt6Ra7hLf6owNOt-jf-jNOuLDMMVgP7r4jcOh0w1dq/exec","url_app":"https://gellinegarcia-cmd.github.io/ficha/","firebase":{"apiKey":"AIzaSyB_3AA35fiDRcNsSRfFOJVUDdpAo551Zuc","authDomain":"guardias-upa.firebaseapp.com","projectId":"guardias-upa","storageBucket":"guardias-upa.firebasestorage.app","messagingSenderId":"44210436745","appId":"1:44210436745:web:4d50d83aecbdcd77896458"},"vapidKey":"BE-1r89cGm5mONa8nqprE4BJtcCJAcDHusk4iW9GaUkZa7Oxjq4SV0xD-X41So1b-YofHgr7kJY7hMwTa8y5tuE","instalable":true,"version":"2026-12-10 21:15"};
 (function () {
   const SERVIDOR = window.GUARDIAS_CONFIG.servidor;
   window.google = { script: { get run() {
@@ -485,6 +500,8 @@ const antesDeLaApp = (fecha) => !!(datos.primer_mes && fecha.slice(0, 7) < datos
 
 function pintar(...nodos) {
   const app = $('app');
+  // Pantalla única: toda pantalla que no sea la principal tiene "‹ Atrás" arriba a la izquierda.
+  if (datos && esUnica() && vista !== 'mes' && !nodos.flat().some((n) => n && (n.id === 'btn-atras' || (n.querySelector && n.querySelector('#btn-atras'))))) nodos.unshift(botonAtras(() => history.length > 1 && history.state && history.state.ficha ? history.back() : ir('mes')));
   app.className = modoJefe && (vista === 'tablero' || vista === 'excel') ? 'ancho' : (!modoJefe && vista === 'mes' ? 'concharla' : '');
   app.replaceChildren(...nodos.flat().filter(Boolean));
   window.scrollTo(0, 0);
@@ -618,7 +635,8 @@ function nombreComoExcel(t) {
 }
 function pantallaUnaTarjeta(titulo, ayuda, form, error, extra) {
   ocultarMarco();
-  pintar(el('h2', null, titulo), ayuda ? el('p', { class: 'suave' }, ayuda) : null, error, extra || null, el('div', { class: 'tarjeta' }, form),
+  if (vista !== 'sub-ingreso') { vista = 'sub-ingreso'; try { history.pushState({ ficha: 'sub-ingreso' }, ''); } catch (e) {} }
+  pintar(botonAtras(() => pantallaLogin()), el('h2', null, titulo), ayuda ? el('p', { class: 'suave' }, ayuda) : null, error, extra || null, el('div', { class: 'tarjeta' }, form),
     el('button', { class: 'grande sec', type: 'button', onclick: () => pantallaLogin() }, 'Volver'));
 }
 
@@ -1066,8 +1084,17 @@ async function regResumen() {
     el('button', { class: 'grande sec', onclick: regAccion(() => avanzar('2')) }, 'Corregir'));
 }
 
+function botonAtras(fn) { return el('button', { class: 'atras', type: 'button', id: 'btn-atras', onclick: fn }, '‹ Atrás'); }
+// El botón atrás del celular hace lo mismo que "‹ Atrás" (no saca de la app).
+let desdeAtras = false;
+window.addEventListener('popstate', () => {
+  if ($('velo-pin')) { $('velo-pin').remove(); return; }
+  if (!datos) { if (vista === 'sub-ingreso') pantallaLogin(); return; }
+  if (vista !== 'mes') { desdeAtras = true; ir('mes'); desdeAtras = false; }
+});
 function ir(v) {
   if (v !== 'mes') ocultarBarraCharla();
+  if (esUnica() && v !== 'mes' && v !== vista && !desdeAtras) { try { history.pushState({ ficha: v }, ''); } catch (e) {} }
   if (!datos) return arrancar(); // se cerró la sesión o todavía no hay datos: se empieza de nuevo
   if (v === 'servicio') modoJefe = false;
   vista = v;
@@ -1082,7 +1109,8 @@ function pintarNav() {
   nav.hidden = false;
   if (esUnica()) {
     const enMes = vista === 'mes' || vista === 'anio';
-    document.body.classList.toggle('sin-nav', enMes);
+    document.body.classList.toggle('sin-nav', true);
+    nav.hidden = true;
     $('fijo').hidden = true;
     $('btn-jefe').hidden = !(enMes && datos.yo.admin);
     // Dentro de "Mi servicio" (solo el jefe): sus pantallas de siempre y la vuelta al mes.
@@ -1194,10 +1222,8 @@ function calendarioMes(d) {
       muestra('licencia', 'Licencia'), muestra('cubrir', 'A cubrir')));
 }
 // Pantalla única: lo único que queda fuera del chat es lo que un compañero le pide confirmar.
-function restoUnica(d) {
-  const pendientes = d.pendientes || [];
-  return [pendientes.length ? el('button', { class: 'linea', id: 'btn-pendientes', onclick: () => verListaMes('para responder', pendientes) }, '🔔 ' + pendientes.length + ' para responder →') : null];
-}
+// Pantalla única: lo que un compañero pide confirmar aparece como mensaje de Fichá en el chat (mensajePendiente).
+function restoUnica() { return []; }
 // --- Días marcados (pantalla única): tocar días o la letra del día, y decir qué son con la barra o escribiendo ---
 const PLURAL_DIA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'];
 let marcados = new Set();
@@ -1221,6 +1247,8 @@ function pintarMarcados() {
   let caja = $('barra-dias');
   let cuantos = $('marcados-cuantos');
   document.body.classList.toggle('con-marcados', !!(barra && marcados.size));
+  if (marcados.size && $('sugeridas')) $('sugeridas').remove();
+  if (!marcados.size && barra && !$('sugeridas') && paquete && paquete.meses && paquete.meses[mesActual]) pintarSugeridas(paquete.meses[mesActual]);
   if (!barra || !marcados.size) { if (caja) caja.remove(); if (cuantos) cuantos.remove(); return; }
   if (!caja) { caja = el('div', { id: 'barra-dias', role: 'group', 'aria-label': 'Días elegidos' }); barra.insertBefore(caja, barra.firstChild); }
   const lista = Array.from(marcados).sort();
@@ -1291,9 +1319,19 @@ function restoDelMes(d) {
 // --- Charla del mes: el médico cuenta y Fichá completa el calendario. Nada se guarda hasta "Confirmar". ---
 // El borrador vive en el celular (por médico y por mes) y viaja al servidor en cada mensaje.
 const claveCharla = (mes) => 'ficha_charla_' + (datos && datos.yo.id) + '_' + mes;
+const VERSION_CHAT = 2;
 function charlaDe(mes) {
-  try { const x = JSON.parse(localStorage.getItem(claveCharla(mes)) || 'null'); if (x && x.mes === mes) return x; } catch (e) {}
-  return { mes: mes, charla: null, historial: [], botones: [], planB: false };
+  // Versión 2 del chat: lo viejo (mensajes y botones que quedaron esperando) se borra una vez; el borrador sin confirmar se conserva.
+  try {
+    const x = JSON.parse(localStorage.getItem(claveCharla(mes)) || 'null');
+    if (x && x.mes === mes && x.v === VERSION_CHAT) return x;
+    if (x && x.mes === mes) {
+      const limpia = { mes: mes, charla: x.charla ? Object.assign({}, x.charla, { pendiente: null, cola: [], historial: [] }) : null, historial: [], botones: [], planB: false, v: VERSION_CHAT };
+      guardarCharla(limpia);
+      return limpia;
+    }
+  } catch (e) {}
+  return { mes: mes, charla: null, historial: [], botones: [], planB: false, v: VERSION_CHAT };
 }
 function guardarCharla(x) { try { localStorage.setItem(claveCharla(x.mes), JSON.stringify(x)); } catch (e) {} }
 function olvidarCharla(mes) { try { localStorage.removeItem(claveCharla(mes)); } catch (e) {} }
@@ -1374,7 +1412,7 @@ function barraCharla(mes) {
   let barra = $('barra-charla');
   if (!barra) {
     barra = el('form', { id: 'barra-charla', class: 'barra-charla', autocomplete: 'off' },
-      el('input', { id: 'charla-texto', type: 'text', placeholder: 'Contale a Fichá tus guardias…', 'aria-label': 'Contale a Fichá tus guardias', enterkeyhint: 'send' }),
+      el('input', { id: 'charla-texto', type: 'text', placeholder: 'Decime tus fijas y reemplazos, o marcá los días y contame qué son', 'aria-label': 'Decime tus fijas y reemplazos, o marcá los días y contame qué son', enterkeyhint: 'send' }),
       el('button', { id: 'charla-enviar', type: 'submit', class: 'redondo', 'aria-label': 'Enviar' }));
     document.body.appendChild(barra);
     const texto = barra.querySelector('#charla-texto');
@@ -1462,11 +1500,65 @@ function pintarCharla(d) {
     class: b.valor === '__confirmar' ? 'sugerencia confirmar' : 'sugerencia',
     onclick: () => (b.valor === '__confirmar' ? confirmarCharla(d.mes) : b.valor === '__pin' ? abrirPin() : enviarCharla(d.mes, { boton: b.valor }, b.texto))
   }, b.texto)));
+  if (!(estado.botones || []).length) mensajePendiente(d);
+  pintarSugeridas(d);
   bajarAlFinal();
+}
+// Lo que un compañero pide confirmar ("Ana dice que te cubre el 12. ¿Es así?"): un mensaje de Fichá, de a uno, solo si hay.
+function primerNombreDe(n) { return capitalLetra(String(n || '').trim().split(/\s+/)[0].toLowerCase()); }
+function mensajePendiente(d) {
+  const g = (d.pendientes || [])[0];
+  if (!g) return;
+  const f = new Date(g.fecha + 'T12:00:00');
+  const dia = NOMBRES_DIA[f.getDay()] + ' ' + f.getDate();
+  const turno = TURNO_CHARLA_CORTO[g.turno] || '';
+  let texto, si, no;
+  if (g.control_pendiente) {
+    texto = '¿Hiciste la guardia del ' + dia + ' ' + turno + '?';
+    si = () => enFondo('responderControl', [g.id, 'SI'], { ir: 'mes' }); no = () => irConfirmar(g.id);
+  } else if (g.debe_responder && g.es_titular && g.hizo && !g.es_hizo) {
+    texto = primerNombreDe(g.hizo) + ' dice que te cubre el ' + dia + ' ' + turno + '. ¿Es así?';
+    si = () => enFondo('responder', [g.id, true], { ir: 'mes' }); no = () => enFondo('responder', [g.id, false], { ir: 'mes' });
+  } else if (g.debe_responder && g.es_hizo && g.titular) {
+    texto = primerNombreDe(g.titular) + ' dice que lo cubrís el ' + dia + ' ' + turno + '. ¿Es así?';
+    si = () => enFondo('responder', [g.id, true], { ir: 'mes' }); no = () => enFondo('responder', [g.id, false], { ir: 'mes' });
+  } else if (g.puede_hago_yo && g.es_hizo) {
+    texto = '¿Hiciste tu guardia del ' + dia + ' ' + turno + '?';
+    si = () => enFondo('hagoYo', [g.id], { ir: 'mes' }); no = () => irConfirmar(g.id);
+  } else {
+    texto = 'Tenés algo para revisar el ' + dia + '.';
+    si = () => irConfirmar(g.id); no = null;
+  }
+  $('charla-mensajes').appendChild(el('div', { class: 'burbuja ficha', id: 'msj-pendiente' }, texto.replace(/\s+([.?])/g, '$1')));
+  $('charla-botones').replaceChildren(
+    el('button', { class: 'sugerencia', id: 'pend-si', onclick: si }, no ? 'Sí' : 'Ver'),
+    no ? el('button', { class: 'sugerencia', id: 'pend-no', onclick: no }, 'No es así') : null);
+}
+const TURNO_CHARLA_CORTO = { '24H': '24 h', '12H_DIA': 'de día', '12H_NOCHE': 'de noche' };
+// 2 o 3 sugerencias tocables arriba del cuadro de texto, según el momento.
+function pintarSugeridas(d) {
+  const barra = $('barra-charla');
+  if (!barra) return;
+  let caja = $('sugeridas');
+  const estado = charlaDe(d.mes);
+  const ocupado = marcados.size || (estado.botones || []).length || $('msj-pendiente') || d.cerrado;
+  if (ocupado) { if (caja) caja.remove(); return; }
+  const tieneFijas = d.dias.some((y) => y.guardias.some((g) => g.clase === 'fija' || g.clase === 'rfijo'));
+  const lista = d.confirmado ? [['Resumen del mes', null], ['Cubro a un compañero', 'Cubro a '], ['Me voy de vacaciones', 'Me voy de vacaciones del ']]
+    : !tieneFijas ? [['Mis fijas son los…', 'Mis fijas son los '], ['Cubro a un compañero', 'Cubro a '], ['Me voy de vacaciones', 'Me voy de vacaciones del ']]
+      : [['Cubro a un compañero', 'Cubro a '], ['Me voy de vacaciones', 'Me voy de vacaciones del '], ['Resumen del mes', null]];
+  if (!caja) { caja = el('div', { id: 'sugeridas', role: 'group', 'aria-label': 'Sugerencias' }); barra.insertBefore(caja, $('charla-texto')); }
+  caja.replaceChildren(...lista.map(([t, empieza]) => el('button', { type: 'button', onclick: () => {
+    if (!empieza) return pedirResumen(d.mes);
+    const input = $('charla-texto');
+    input.value = empieza; input.focus(); input.dispatchEvent(new Event('input'));
+  } }, t)));
 }
 
 // Lo último de la charla queda a la vista, arriba de la barra de texto (no debajo).
 function bajarAlFinal() {
+  const caja = $('charla-mensajes');
+  if (caja) caja.scrollTop = caja.scrollHeight;
   const fin = $('charla-botones');
   if (fin) fin.scrollIntoView({ block: 'end' });
 }
@@ -1750,6 +1842,80 @@ function tablaVelocidad() {
 
 // --- Jefe: Mi servicio. Solo para mirar: nunca pide aprobaciones. ---
 async function verServicio() {
+  if (!esUnica()) return verServicioViejo();
+  cargando();
+  let d;
+  try { d = await llamar('sector', mesActual); } catch (e) { return mostrarError(e); }
+  if (vista !== 'servicio') return;
+  const primero = (new Date(d.dias[0].fecha + 'T12:00:00').getDay() + 6) % 7;
+  const detalle = el('div', { class: 'tarjeta', id: 's-detalle', hidden: true });
+  const celdas = DIAS_CAB.map((c) => el('div', { class: 'cab' }, c));
+  for (let i = 0; i < primero; i++) celdas.push(el('div'));
+  d.dias.forEach((dia) => {
+    const extra = dia.quienes.length > 3 ? ['+' + (dia.quienes.length - 2)] : [];
+    const muestra = dia.quienes.length > 3 ? dia.quienes.slice(0, 2) : dia.quienes;
+    celdas.push(el('button', {
+      class: 'd2' + (dia.a_cubrir ? ' a-cubrir' : '') + (dia.fecha === datos.hoy ? ' hoy' : ''), 'data-fecha': dia.fecha,
+      'aria-label': 'Día ' + Number(dia.fecha.slice(8)) + ': ' + (dia.quienes.join(', ') || 'nadie') + (dia.a_cubrir ? ', hay algo a cubrir' : ''),
+      onclick: (ev) => {
+        document.querySelectorAll('.sector .d2.elegido').forEach((x) => x.classList.remove('elegido'));
+        ev.currentTarget.classList.add('elegido');
+        const f = new Date(dia.fecha + 'T12:00:00');
+        detalle.hidden = false;
+        detalle.replaceChildren(el('b', null, capitalLetra(NOMBRES_DIA[f.getDay()]) + ' ' + f.getDate()),
+          dia.detalle.length ? el('ul', { class: 'lista-dia' }, dia.detalle.map((x) => el('li', null, x.nombre + ' · ' + x.turno + ' · ' + x.tipo))) : el('div', { class: 'suave' }, 'Nadie cargado ese día.'));
+        detalle.scrollIntoView({ block: 'nearest' });
+      }
+    }, el('span', { class: 'n' }, String(Number(dia.fecha.slice(8)))), ...muestra.concat(extra).map((q) => el('span', { class: 'q' }, q))));
+  });
+  const x = d.excel;
+  const celda = (t, cl, extra) => el('td', Object.assign({ class: cl }, extra), t);
+  const medicos = el('details', { class: 'tarjeta', id: 's-medicos', ontoggle: (ev) => { if (ev.currentTarget.open && !ev.currentTarget.dataset.cargado) listaMedicosServicio(ev.currentTarget); } },
+    el('summary', null, el('b', null, 'Médicos (' + d.total + ')')));
+  pintar(el('h2', { style: 'margin:0 0 6px' }, 'Mi servicio'),
+    el('div', { class: 'cal-tarjeta sector', id: 's-calendario' },
+      el('div', { class: 'cal-tit' }, el('span', { class: 'cal-mes' },
+        el('button', { class: 'flecha', 'aria-label': 'Mes anterior', onclick: () => { mesActual = sumarMes(mesActual, -1); verServicio(); } }, '‹'),
+        el('b', null, d.titulo),
+        el('button', { class: 'flecha', 'aria-label': 'Mes siguiente', onclick: () => { mesActual = sumarMes(mesActual, 1); verServicio(); } }, '›'))),
+      el('div', { class: 'cal cal2' }, celdas),
+      el('div', { class: 'leyenda2' }, el('span', null, el('i', { class: 'd2 muestra a-cubrir' }), 'A cubrir'), el('span', null, '24 = 24 h · D = día · N = noche'))),
+    detalle,
+    el('h3', null, 'Excel de ' + d.titulo.split(' ')[0].toLowerCase() + ' (en vivo)'),
+    el('div', { class: 'tarjeta', id: 's-excel-cab', style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap' },
+      el('b', null, 'Cargaron ' + d.cargaron + ' de ' + d.total + ' médicos'),
+      el('button', { class: 'chico', id: 's-descargar', onclick: accion(async () => { descargar(await llamar('descargarExcel', d.mes)); verServicio(); }) }, 'Descargar Excel')),
+    el('div', { class: 'scroll' }, el('table', { class: 'rrhh', id: 's-excel' },
+      el('tr', null, celda('', 't1'), celda('', 't1'), celda(x.titulo, 't1', { colSpan: 5 })),
+      el('tr', null, celda('', 't2'), celda('', 't2'), celda('', 't2'), celda('HABILES', 't2'), celda('', 't2'), celda('NO HABILES', 't2'), celda('', 't2')),
+      el('tr', null, ['FECHA', 'NOMBRE Y APELLIDO', '', '12 HS', '24 HS', '12 HS', '24 HS'].map((t) => celda(t, 't2'))),
+      x.filas.map((f) => el('tr', null, el('td', null, fechaLinda(f.fecha)), el('td', null, f.nombre), el('td'), ['D', 'E', 'F', 'G'].map((c) => el('td', null, c === f.columna ? 'X' : '')))))),
+    x.filas.length ? null : el('div', { class: 'suave', style: 'margin-top:4px' }, 'Todavía no hay reemplazos confirmados este mes.'),
+    medicos);
+}
+// "Médicos (8)": dar de baja, resetear PIN y corregir el nombre. Nada más.
+async function listaMedicosServicio(caja) {
+  caja.dataset.cargado = '1';
+  let d;
+  try { d = await llamar('medicos'); } catch (e) { caja.append(el('div', { class: 'error' }, e.message)); return; }
+  const fila = (m) => {
+    const nombre = el('input', { value: m.nombre, 'aria-label': 'Nombre de ' + m.nombre, style: 'flex:1;min-width:0' });
+    let seguro = false;
+    const baja = el('button', { class: 'chico peligro', type: 'button', onclick: accion(async () => {
+      if (!seguro) { seguro = true; baja.textContent = '¿Seguro? Tocá de nuevo'; baja.disabled = false; return; }
+      await llamar('guardarMedico', { id: m.id, nombre: m.nombre, email: m.email, baja: true }); aviso = { texto: m.nombre + ' quedó dado de baja.' }; verServicio();
+    }) }, 'Dar de baja');
+    return el('div', { class: 'fila-medico', 'data-id': m.id, style: 'border-top:1px solid #E5E7EB;padding:10px 0' },
+      el('div', { style: 'display:flex;gap:6px;align-items:center' }, nombre,
+        el('button', { class: 'chico', type: 'button', onclick: accion(async () => { await llamar('guardarMedico', { id: m.id, nombre: nombre.value, email: m.email }); aviso = { texto: 'Nombre corregido.' }; verServicio(); }) }, 'Corregir nombre')),
+      el('div', { style: 'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap' },
+        m.email && !m.pin_reseteado ? el('button', { class: 'chico', type: 'button', 'data-resetear': m.id, onclick: accion(async () => { await llamar('resetearPin', m.id); aviso = { texto: 'Listo. ' + m.nombre + ' elige un PIN nuevo al entrar con su correo.' }; verServicio(); }) }, 'Resetear PIN')
+          : el('span', { class: 'suave' }, m.pin_reseteado ? 'PIN reseteado: elige uno al entrar.' : 'Sin correo: no se puede resetear el PIN.'),
+        m.id === datos.yo.id ? null : baja));
+  };
+  caja.append(...d.medicos.filter((m) => !m.baja).map(fila));
+}
+async function verServicioViejo() {
   cargando();
   let d;
   try { d = await llamar('servicio'); } catch (e) { return mostrarError(e); }
@@ -2086,7 +2252,7 @@ async function verAnio() {
   const cambiar = (n) => () => { anioActual = anio + n; verAnio(); };
   pintar(
     el('div', { class: 'anio-cab' },
-      el('button', { class: 'chico', onclick: () => { anioActual = 0; ir('mes'); } }, '‹ Volver al mes'),
+      botonAtras(() => { anioActual = 0; if (history.state && history.state.ficha) history.back(); else ir('mes'); }),
       el('span', { class: 'cal-mes' },
         el('button', { class: 'flecha', 'aria-label': 'Año anterior', onclick: cambiar(-1) }, '‹'),
         el('b', null, String(a.anio)),
@@ -2118,11 +2284,13 @@ function abrirPin() {
   };
   document.body.appendChild(el('div', { class: 'velo', id: 'velo-pin', onclick: (e) => { if (e.target.id === 'velo-pin') cerrar(); } },
     el('div', { class: 'hoja', role: 'dialog', 'aria-label': 'Cambiar tu PIN' },
+      botonAtras(cerrar),
       el('h2', null, 'Cambiar tu PIN'),
       el('p', { class: 'suave', style: 'margin:0' }, 'Esto lo hace la app sola. Tu PIN no pasa por el chat.'),
       ...campo('pin-actual', 'PIN actual'), ...campo('pin-nuevo', 'PIN nuevo'), ...campo('pin-repetir', 'Repetí el PIN nuevo'),
       error,
       el('div', { class: 'botones' }, el('button', { class: 'grande', onclick: guardar }, 'Guardar'), el('button', { class: 'grande sec', onclick: cerrar }, 'Cancelar')))));
+  try { history.pushState({ ficha: 'pin' }, ''); } catch (e) {}
   $('pin-actual').focus();
 }
 
