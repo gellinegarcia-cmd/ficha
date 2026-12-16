@@ -151,6 +151,8 @@
   .d2.cubrir { outline: 2px dashed #C2410C; outline-offset: -2px; }
   /* Día marcado para cargar: borde grueso azul (también sobre los demás colores). */
   .d2.marcado { box-shadow: 0 0 0 3px #2563EB; position: relative; z-index: 1; }
+  /* Se ve pero todavía NO está guardado: borde punteado (hasta tocar «Guardar [mes]»). */
+  .d2.sin-guardar { outline: 2px dashed #111827; outline-offset: 1px; }
   .d2.rfijo.marcado { box-shadow: inset 0 0 0 3px #92400E, 0 0 0 3px #2563EB; }
   .cal2 button.cab { border: none; background: none; padding: 4px 0; border-radius: 6px; cursor: pointer; font: 600 12px system-ui, -apple-system, sans-serif; color: #374151; text-decoration: underline dotted; text-underline-offset: 3px; }
   .barra-charla { flex-wrap: wrap; }
@@ -263,7 +265,7 @@
 <nav id="nav" hidden></nav>
 <div id="guardando" hidden role="status">Guardando…</div>
 <script>
-window.GUARDIAS_CONFIG = {"servidor":"https://script.google.com/macros/s/AKfycbz7o_6xHt-R5AtmpyQqwwa8rpPt6Ra7hLf6owNOt-jf-jNOuLDMMVgP7r4jcOh0w1dq/exec","url_app":"https://gellinegarcia-cmd.github.io/ficha/","firebase":{"apiKey":"AIzaSyB_3AA35fiDRcNsSRfFOJVUDdpAo551Zuc","authDomain":"guardias-upa.firebaseapp.com","projectId":"guardias-upa","storageBucket":"guardias-upa.firebasestorage.app","messagingSenderId":"44210436745","appId":"1:44210436745:web:4d50d83aecbdcd77896458"},"vapidKey":"BE-1r89cGm5mONa8nqprE4BJtcCJAcDHusk4iW9GaUkZa7Oxjq4SV0xD-X41So1b-YofHgr7kJY7hMwTa8y5tuE","instalable":true,"version":"2026-12-16 21:12"};
+window.GUARDIAS_CONFIG = {"servidor":"https://script.google.com/macros/s/AKfycbz7o_6xHt-R5AtmpyQqwwa8rpPt6Ra7hLf6owNOt-jf-jNOuLDMMVgP7r4jcOh0w1dq/exec","url_app":"https://gellinegarcia-cmd.github.io/ficha/","firebase":{"apiKey":"AIzaSyB_3AA35fiDRcNsSRfFOJVUDdpAo551Zuc","authDomain":"guardias-upa.firebaseapp.com","projectId":"guardias-upa","storageBucket":"guardias-upa.firebasestorage.app","messagingSenderId":"44210436745","appId":"1:44210436745:web:4d50d83aecbdcd77896458"},"vapidKey":"BE-1r89cGm5mONa8nqprE4BJtcCJAcDHusk4iW9GaUkZa7Oxjq4SV0xD-X41So1b-YofHgr7kJY7hMwTa8y5tuE","instalable":true,"version":"2026-12-16 21:40"};
 (function () {
   const SERVIDOR = window.GUARDIAS_CONFIG.servidor;
   window.google = { script: { get run() {
@@ -1251,7 +1253,8 @@ function calendarioMes(d) {
     const c = clasesDelDia(dia);
     const hayLibres = libresDelDia(dia.fecha).length > 0;
     celdas.push(el('button', {
-      class: ['d2'].concat(c, dia.fecha === datos.hoy ? ['hoy'] : [], marcados.has(dia.fecha) ? ['marcado'] : []).join(' '),
+      class: ['d2'].concat(c, dia.fecha === datos.hoy ? ['hoy'] : [], marcados.has(dia.fecha) ? ['marcado'] : [],
+        dia.guardias.some((g) => g.borrador) || dia.ausencia_borrador ? ['sin-guardar'] : []).join(' '),
       'data-fecha': dia.fecha,
       'aria-label': 'Día ' + Number(dia.fecha.slice(8)) + (c.length ? ': ' + c.map((x) => NOMBRE_CLASE[x]).join(', ') : ''),
       'aria-pressed': marcando ? String(marcados.has(dia.fecha)) : null,
