@@ -165,6 +165,12 @@
   body.escribiendo .mensajes { max-height: 20vh; }
   #sugeridas { flex-basis: 100%; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   #sugeridas button { white-space: nowrap; min-height: 36px; padding: 4px 9px; letter-spacing: -0.1px; border-radius: 999px; border: 1px solid #D1D5DB; background: #fff; font: 600 12.5px system-ui, -apple-system, sans-serif; color: #374151; cursor: pointer; }
+  /* Tarjeta "Tu mes" */
+  .tu-mes { position: relative; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 14px; padding: 10px 40px 10px 14px; margin: 8px 0 4px; }
+  .tu-mes p { margin: 0; font-size: 15px; line-height: 1.35; color: #111827; }
+  .tu-mes p + p { margin-top: 4px; }
+  .tu-mes .chico { margin-top: 8px; }
+  .tu-mes-x { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; border: none; background: none; font-size: 16px; color: #6B7280; cursor: pointer; }
   /* Atrás: arriba a la izquierda en toda pantalla que no sea la principal. */
   .atras { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 14px 4px 4px; border: none; background: none; font: 700 16px system-ui, -apple-system, sans-serif; color: #111827; cursor: pointer; margin: 0 0 4px -4px; }
   /* Mi servicio: el calendario del sector. */
@@ -175,6 +181,9 @@
   .sector .d2.elegido { outline: 3px solid #2563EB; outline-offset: 1px; }
   .sector .leyenda2 .muestra { min-height: 0; height: 12px; width: 12px; padding: 0; }
   .muestra.a-cubrir { background: #fff; box-shadow: inset 0 0 0 2px #EA580C; }
+  #s-novedades .semana + .semana { margin-top: 10px; }
+  #s-novedades li { margin: 3px 0; }
+  #s-novedades li.urgente { color: #9A3412; font-weight: 700; }
   .d2.hoy { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .leyenda2 { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; font-size: 12px; color: #6B7280; margin-top: 10px; }
   .leyenda2 span { display: inline-flex; align-items: center; gap: 4px; }
@@ -237,7 +246,7 @@
 <nav id="nav" hidden></nav>
 <div id="guardando" hidden role="status">Guardando…</div>
 <script>
-window.GUARDIAS_CONFIG = {"servidor":"https://script.google.com/macros/s/AKfycbz7o_6xHt-R5AtmpyQqwwa8rpPt6Ra7hLf6owNOt-jf-jNOuLDMMVgP7r4jcOh0w1dq/exec","url_app":"https://gellinegarcia-cmd.github.io/ficha/","firebase":{"apiKey":"AIzaSyB_3AA35fiDRcNsSRfFOJVUDdpAo551Zuc","authDomain":"guardias-upa.firebaseapp.com","projectId":"guardias-upa","storageBucket":"guardias-upa.firebasestorage.app","messagingSenderId":"44210436745","appId":"1:44210436745:web:4d50d83aecbdcd77896458"},"vapidKey":"BE-1r89cGm5mONa8nqprE4BJtcCJAcDHusk4iW9GaUkZa7Oxjq4SV0xD-X41So1b-YofHgr7kJY7hMwTa8y5tuE","instalable":true,"version":"2026-12-10 21:15"};
+window.GUARDIAS_CONFIG = {"servidor":"https://script.google.com/macros/s/AKfycbz7o_6xHt-R5AtmpyQqwwa8rpPt6Ra7hLf6owNOt-jf-jNOuLDMMVgP7r4jcOh0w1dq/exec","url_app":"https://gellinegarcia-cmd.github.io/ficha/","firebase":{"apiKey":"AIzaSyB_3AA35fiDRcNsSRfFOJVUDdpAo551Zuc","authDomain":"guardias-upa.firebaseapp.com","projectId":"guardias-upa","storageBucket":"guardias-upa.firebasestorage.app","messagingSenderId":"44210436745","appId":"1:44210436745:web:4d50d83aecbdcd77896458"},"vapidKey":"BE-1r89cGm5mONa8nqprE4BJtcCJAcDHusk4iW9GaUkZa7Oxjq4SV0xD-X41So1b-YofHgr7kJY7hMwTa8y5tuE","instalable":true,"version":"2026-12-16 16:41"};
 (function () {
   const SERVIDOR = window.GUARDIAS_CONFIG.servidor;
   window.google = { script: { get run() {
@@ -312,7 +321,7 @@ const VISTAS_DE_PAQUETE = ['mes', 'libres', 'vacaciones', 'deudas'];
 let paquete = null;
 let ultimaSync = 0;
 // Versión de la forma del paquete: si cambia, lo guardado en el celular se descarta solo y se vuelve a pedir.
-const VERSION_PAQUETE = 3;
+const VERSION_PAQUETE = 4; // 4: se descarta lo guardado en el celular y se pide todo de nuevo al servidor (16/12)
 const mesValido = (d) => !!d && Array.isArray(d.dias) && d.dias.length > 0 && d.dias.every((x) => x && typeof x.fecha === 'string' && Array.isArray(x.guardias))
   && Array.isArray(d.guardias) && Array.isArray(d.pendientes);
 function inicioValido(i) { return !!i && !!i.yo && i.yo.id !== undefined && typeof i.hoy === 'string' && Array.isArray(i.turnos) && Array.isArray(i.companeros); }
@@ -1129,7 +1138,7 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.yo-caja')) {
 // "ANA GOMEZ" -> "AG"
 function iniciales(nombre) { return String(nombre || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join('') || '?'; }
 $('btn-cargar').addEventListener('click', () => verCargar(datos.hoy));
-$('btn-jefe').addEventListener('click', () => { if (esUnica()) return ir('servicio'); modoJefe = !modoJefe; ir(modoJefe ? 'tablero' : 'mes'); });
+$('btn-jefe').addEventListener('click', () => { if (esUnica()) { mesServicio = datos.hoy.slice(0, 7); return ir('servicio'); } modoJefe = !modoJefe; ir(modoJefe ? 'tablero' : 'mes'); });
 
 // --- Médico: Mi mes ---
 const NOMBRE_COLOR = { prevista: 'Prevista', confirmada: 'Confirmada', cubierta: 'Cubierta', reemplazo: 'Reemplazo', espera: 'Esperando', conflicto: 'Conflicto' };
@@ -1153,7 +1162,7 @@ async function verMes() {
     $('app').classList.remove('concharla');
     return;
   }
-  const resto = esUnica() ? restoUnica(d) : restoDelMes(d);
+  const resto = esUnica() ? [tarjetaTuMes(d)] : restoDelMes(d);
   pintar(bloqueAviso(), el('div', { id: 'cal-caja' }, calendarioMes(conBorrador(d, charlaDe(mes)))), ...resto, zonaCharla(d));
   pintarCharla(d);
 }
@@ -1222,6 +1231,24 @@ function calendarioMes(d) {
       muestra('licencia', 'Licencia'), muestra('cubrir', 'A cubrir')));
 }
 // Pantalla única: lo único que queda fuera del chat es lo que un compañero le pide confirmar.
+// Tarjeta "Tu mes" (debajo del calendario): máximo 2 frases que arma el servidor con datos reales. Se cierra con ✕
+// y vuelve a aparecer cuando cambian los datos.
+function tarjetaTuMes(d) {
+  const t = d.tu_mes;
+  if (!t || !t.frases || !t.frases.length) return null;
+  const clave = 'ficha_tumes_' + d.mes;
+  const firma = JSON.stringify(t.frases);
+  try { if (localStorage.getItem(clave) === firma) return null; } catch (e) {}
+  const caja = el('div', { class: 'tu-mes', id: 'tu-mes', role: 'status' });
+  const cerrar = el('button', { class: 'tu-mes-x', type: 'button', 'aria-label': 'Cerrar', onclick: () => { try { localStorage.setItem(clave, firma); } catch (e) {} caja.remove(); } }, '✕');
+  const b = t.boton;
+  const accionBoton = !b ? null : b.accion === 'libres' ? () => ir('libres')
+    : b.accion === 'mesSiguiente' ? () => { mesActual = b.mes; verMes(); }
+      : accion(async () => { const r = await llamar('pedirReemplazo'); aviso = { texto: r.mensaje }; verMes(); });
+  caja.append(cerrar, el('div', { class: 'tu-mes-txt' }, t.frases.map((f) => el('p', null, f))),
+    b ? el('button', { class: 'chico', id: 'tu-mes-boton', type: 'button', onclick: accionBoton }, b.texto) : '');
+  return caja;
+}
 // Pantalla única: lo que un compañero pide confirmar aparece como mensaje de Fichá en el chat (mensajePendiente).
 function restoUnica() { return []; }
 // --- Días marcados (pantalla única): tocar días o la letra del día, y decir qué son con la barra o escribiendo ---
@@ -1288,8 +1315,14 @@ function contarDia(d, dia) {
   const n = new Date(dia.fecha + 'T12:00:00');
   const titulo = capitalLetra(NOMBRES_DIA[n.getDay()]) + ' ' + n.getDate();
   const estado = charlaDe(d.mes);
+  // Varios días marcados: UN solo mensaje para todos.
+  const lista = Array.from(marcados).sort();
+  const diaCorto = (f) => { const x = new Date(f + 'T12:00:00'); return NOMBRES_DIA[x.getDay()] + ' ' + x.getDate(); };
+  const varios = lista.length > 1
+    ? (lista.length <= 4 ? 'Elegiste ' + lista.slice(0, -1).map(diaCorto).join(', ') + ' y ' + diaCorto(lista[lista.length - 1]) : 'Elegiste ' + lista.length + ' días') + '. Decime qué son o elegí abajo.'
+    : '';
   // Una sola línea por tocar días seguidos: la nueva reemplaza a la anterior (no llena el chat).
-  const linea = { de: 'ficha', texto: titulo + ': ' + (partes.length ? partes.join('; ') + '.' : 'no tenés nada cargado. Si hacés algo, contame.'), dia: true };
+  const linea = { de: 'ficha', texto: varios || titulo + ': ' + (partes.length ? partes.join('; ') + '.' : 'no tenés nada cargado. Si hacés algo, contame.'), dia: true };
   const ultima = estado.historial[estado.historial.length - 1];
   if (ultima && ultima.dia) estado.historial[estado.historial.length - 1] = linea; else estado.historial.push(linea);
   guardarCharla(estado);
@@ -1319,14 +1352,14 @@ function restoDelMes(d) {
 // --- Charla del mes: el médico cuenta y Fichá completa el calendario. Nada se guarda hasta "Confirmar". ---
 // El borrador vive en el celular (por médico y por mes) y viaja al servidor en cada mensaje.
 const claveCharla = (mes) => 'ficha_charla_' + (datos && datos.yo.id) + '_' + mes;
-const VERSION_CHAT = 2;
+const VERSION_CHAT = 3; // 3 (16/12): el chat y el borrador viejos de cada celular se borran una vez; arranca vacío
 function charlaDe(mes) {
   // Versión 2 del chat: lo viejo (mensajes y botones que quedaron esperando) se borra una vez; el borrador sin confirmar se conserva.
   try {
     const x = JSON.parse(localStorage.getItem(claveCharla(mes)) || 'null');
     if (x && x.mes === mes && x.v === VERSION_CHAT) return x;
     if (x && x.mes === mes) {
-      const limpia = { mes: mes, charla: x.charla ? Object.assign({}, x.charla, { pendiente: null, cola: [], historial: [] }) : null, historial: [], botones: [], planB: false, v: VERSION_CHAT };
+      const limpia = { mes: mes, charla: null, historial: [], botones: [], planB: false, v: VERSION_CHAT };
       guardarCharla(limpia);
       return limpia;
     }
@@ -1483,16 +1516,11 @@ function pintarCharla(d) {
   const nombre = nombreMesLargo(d.mes).split(' ')[0];
   barraCharla(d.mes);
   if (!estado.historial.length) {
-    if (!d.confirmado && !d.cerrado) {
-      // Todavía no cargó nada: el aviso del día 25 y el botón grande.
-      caja.replaceChildren(
-        el('div', { class: 'aviso-25' }, el('b', null, '🔔 Fichá'), el('span', null, 'Cargá tus guardias de ' + nombre.toLowerCase() + ': tus fijas y, hasta fin de mes, reemplazos, vacaciones o licencias.')),
-        el('button', { class: 'grande', id: 'btn-cargar-mes', onclick: () => enviarCharla(d.mes, { inicio: true }, null) }, 'Cargá tus guardias de ' + nombre.toLowerCase()));
-      $('charla-botones').replaceChildren();
-      return;
-    }
-    caja.replaceChildren(el('div', { class: 'burbuja ficha' }, d.cerrado ? capitalLetra(nombre) + ' ya cerró.' : capitalLetra(nombre) + ' confirmado ✓. Si algo cambia, contame.'));
+    // El chat arranca vacío: solo las sugerencias (y, si hay, lo que un compañero pide confirmar).
+    caja.replaceChildren();
     $('charla-botones').replaceChildren();
+    if (!(estado.botones || []).length) mensajePendiente(d);
+    pintarSugeridas(d);
     return;
   }
   caja.replaceChildren(...estado.historial.map((m) => el('div', { class: 'burbuja ' + (m.de === 'yo' ? 'yo' : 'ficha') }, m.texto)));
@@ -1511,7 +1539,7 @@ function mensajePendiente(d) {
   if (!g) return;
   const f = new Date(g.fecha + 'T12:00:00');
   const dia = NOMBRES_DIA[f.getDay()] + ' ' + f.getDate();
-  const turno = TURNO_CHARLA_CORTO[g.turno] || '';
+  const turno = g.turno === '24H' ? '(24 h)' : TURNO_CHARLA_CORTO[g.turno] || '';
   let texto, si, no;
   if (g.control_pendiente) {
     texto = '¿Hiciste la guardia del ' + dia + ' ' + turno + '?';
@@ -1566,6 +1594,10 @@ let charlaOcupada = false;
 async function enviarCharla(mes, entrada, textoYo) {
   if (charlaOcupada) return;
   const estado = charlaDe(mes);
+  if ((estado.botones || []).length && (entrada.texto || entrada.que)) {
+    const p = estado.historial.slice().reverse().find((m) => m.de === 'ficha' && m.pregunta);
+    estado.sinResponder = p || null;
+  }
   if (textoYo) estado.historial.push({ de: 'yo', texto: textoYo });
   estado.botones = [];
   guardarCharla(estado);
@@ -1586,7 +1618,15 @@ async function enviarCharla(mes, entrada, textoYo) {
 }
 function aplicarRespuestaCharla(estado, r) {
   estado.charla = r.charla;
-  (r.mensajes || []).forEach((t) => estado.historial.push({ de: 'ficha', texto: t }));
+  // Chat prolijo: una pregunta que quedó sin responder (escribió otra cosa) se borra si llega otra, y nunca dos preguntas iguales.
+  if (estado.sinResponder && (r.botones || []).length) estado.historial = estado.historial.filter((m) => m !== estado.sinResponder && !(m.pregunta && m.texto === estado.sinResponder.texto));
+  (r.mensajes || []).forEach((t) => {
+    estado.historial = estado.historial.filter((m) => !(m.de === 'ficha' && m.pregunta && m.texto === t));
+    estado.historial.push({ de: 'ficha', texto: t });
+  });
+  const ultima = estado.historial[estado.historial.length - 1];
+  if (ultima && (r.botones || []).length) ultima.pregunta = true;
+  estado.sinResponder = null;
   estado.historial = estado.historial.slice(-40);
   estado.botones = r.botones || [];
   if (r.abrir_pin) setTimeout(abrirPin, 300);
@@ -1841,47 +1881,30 @@ function tablaVelocidad() {
 }
 
 // --- Jefe: Mi servicio. Solo para mirar: nunca pide aprobaciones. ---
+let mesServicio = '';
 async function verServicio() {
   if (!esUnica()) return verServicioViejo();
+  if (!mesServicio) mesServicio = datos.hoy.slice(0, 7);
   cargando();
   let d;
-  try { d = await llamar('sector', mesActual); } catch (e) { return mostrarError(e); }
+  try { d = await llamar('novedades', mesServicio); } catch (e) { return mostrarError(e); }
   if (vista !== 'servicio') return;
-  const primero = (new Date(d.dias[0].fecha + 'T12:00:00').getDay() + 6) % 7;
-  const detalle = el('div', { class: 'tarjeta', id: 's-detalle', hidden: true });
-  const celdas = DIAS_CAB.map((c) => el('div', { class: 'cab' }, c));
-  for (let i = 0; i < primero; i++) celdas.push(el('div'));
-  d.dias.forEach((dia) => {
-    const extra = dia.quienes.length > 3 ? ['+' + (dia.quienes.length - 2)] : [];
-    const muestra = dia.quienes.length > 3 ? dia.quienes.slice(0, 2) : dia.quienes;
-    celdas.push(el('button', {
-      class: 'd2' + (dia.a_cubrir ? ' a-cubrir' : '') + (dia.fecha === datos.hoy ? ' hoy' : ''), 'data-fecha': dia.fecha,
-      'aria-label': 'Día ' + Number(dia.fecha.slice(8)) + ': ' + (dia.quienes.join(', ') || 'nadie') + (dia.a_cubrir ? ', hay algo a cubrir' : ''),
-      onclick: (ev) => {
-        document.querySelectorAll('.sector .d2.elegido').forEach((x) => x.classList.remove('elegido'));
-        ev.currentTarget.classList.add('elegido');
-        const f = new Date(dia.fecha + 'T12:00:00');
-        detalle.hidden = false;
-        detalle.replaceChildren(el('b', null, capitalLetra(NOMBRES_DIA[f.getDay()]) + ' ' + f.getDate()),
-          dia.detalle.length ? el('ul', { class: 'lista-dia' }, dia.detalle.map((x) => el('li', null, x.nombre + ' · ' + x.turno + ' · ' + x.tipo))) : el('div', { class: 'suave' }, 'Nadie cargado ese día.'));
-        detalle.scrollIntoView({ block: 'nearest' });
-      }
-    }, el('span', { class: 'n' }, String(Number(dia.fecha.slice(8)))), ...muestra.concat(extra).map((q) => el('span', { class: 'q' }, q))));
-  });
   const x = d.excel;
   const celda = (t, cl, extra) => el('td', Object.assign({ class: cl }, extra), t);
   const medicos = el('details', { class: 'tarjeta', id: 's-medicos', ontoggle: (ev) => { if (ev.currentTarget.open && !ev.currentTarget.dataset.cargado) listaMedicosServicio(ev.currentTarget); } },
     el('summary', null, el('b', null, 'Médicos (' + d.total + ')')));
+  const nombreMes = d.titulo.split(' ')[0].toLowerCase();
   pintar(el('h2', { style: 'margin:0 0 6px' }, 'Mi servicio'),
-    el('div', { class: 'cal-tarjeta sector', id: 's-calendario' },
-      el('div', { class: 'cal-tit' }, el('span', { class: 'cal-mes' },
-        el('button', { class: 'flecha', 'aria-label': 'Mes anterior', onclick: () => { mesActual = sumarMes(mesActual, -1); verServicio(); } }, '‹'),
-        el('b', null, d.titulo),
-        el('button', { class: 'flecha', 'aria-label': 'Mes siguiente', onclick: () => { mesActual = sumarMes(mesActual, 1); verServicio(); } }, '›'))),
-      el('div', { class: 'cal cal2' }, celdas),
-      el('div', { class: 'leyenda2' }, el('span', null, el('i', { class: 'd2 muestra a-cubrir' }), 'A cubrir'), el('span', null, '24 = 24 h · D = día · N = noche'))),
-    detalle,
-    el('h3', null, 'Excel de ' + d.titulo.split(' ')[0].toLowerCase() + ' (en vivo)'),
+    el('div', { class: 'cal-tit', style: 'margin:0 0 8px' }, el('span', { class: 'cal-mes' },
+      el('button', { class: 'flecha', 'aria-label': 'Mes anterior', onclick: () => { mesServicio = sumarMes(mesServicio, -1); verServicio(); } }, '‹'),
+      el('b', null, d.titulo),
+      el('button', { class: 'flecha', 'aria-label': 'Mes siguiente', onclick: () => { mesServicio = sumarMes(mesServicio, 1); verServicio(); } }, '›'))),
+    el('h3', { style: 'margin-top:4px' }, 'Novedades de ' + nombreMes),
+    el('div', { class: 'tarjeta', id: 's-novedades' }, d.semanas.length ? d.semanas.map((sm) => el('div', { class: 'semana' },
+      el('b', null, sm.titulo),
+      el('ul', { class: 'lista-dia' }, sm.lineas.map((l) => el('li', { class: l.urgente ? 'urgente' : '' }, l.texto)))))
+      : el('div', { class: 'suave' }, 'Nada fuera de lo normal este mes.')),
+    el('h3', null, 'Excel de ' + nombreMes),
     el('div', { class: 'tarjeta', id: 's-excel-cab', style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap' },
       el('b', null, 'Cargaron ' + d.cargaron + ' de ' + d.total + ' médicos'),
       el('button', { class: 'chico', id: 's-descargar', onclick: accion(async () => { descargar(await llamar('descargarExcel', d.mes)); verServicio(); }) }, 'Descargar Excel')),
@@ -1890,7 +1913,7 @@ async function verServicio() {
       el('tr', null, celda('', 't2'), celda('', 't2'), celda('', 't2'), celda('HABILES', 't2'), celda('', 't2'), celda('NO HABILES', 't2'), celda('', 't2')),
       el('tr', null, ['FECHA', 'NOMBRE Y APELLIDO', '', '12 HS', '24 HS', '12 HS', '24 HS'].map((t) => celda(t, 't2'))),
       x.filas.map((f) => el('tr', null, el('td', null, fechaLinda(f.fecha)), el('td', null, f.nombre), el('td'), ['D', 'E', 'F', 'G'].map((c) => el('td', null, c === f.columna ? 'X' : '')))))),
-    x.filas.length ? null : el('div', { class: 'suave', style: 'margin-top:4px' }, 'Todavía no hay reemplazos confirmados este mes.'),
+    x.filas.length ? null : el('div', { class: 'suave', style: 'margin-top:4px' }, 'Todavía no hay reemplazos confirmados de ' + nombreMes + '.'),
     medicos);
 }
 // "Médicos (8)": dar de baja, resetear PIN y corregir el nombre. Nada más.
