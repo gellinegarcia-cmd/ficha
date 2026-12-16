@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Fichá</title><meta name="description" content="Fichás tu guardia, cobrás tu guardia."><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#121826"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fichá"><meta name="mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"><title>Fichá</title><meta name="description" content="Fichás tu guardia, cobrás tu guardia."><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#121826"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fichá"><meta name="mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
 
 <meta charset="utf-8">
 <style>
@@ -213,11 +213,28 @@
   .barra-charla input { flex: 1; min-height: 46px; border-radius: 999px; border: 1px solid #D1D5DB; padding: 8px 16px; font-size: 16px; }
   .barra-charla .redondo { width: 46px; height: 46px; flex-shrink: 0; border-radius: 50%; border: none; background: #111827; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
   .barra-charla .redondo.escuchando { box-shadow: 0 0 0 4px #FACC1588; }
+  /* Guardar [mes]: un solo botón para guardar, fijo debajo del calendario mientras haya algo sin guardar. */
+  .guardar-mes { display: block; width: 100%; min-height: 52px; margin: 8px 0 2px; border-radius: 14px; border: 1px solid #E0B60F; background: #FACC15; color: #111827; font: 700 18px system-ui, -apple-system, sans-serif; cursor: pointer; }
+  /* Teclado abierto: la pantalla entra entera en lo visible. Calendario arriba, chat al medio, cuadro de texto pegado al teclado. */
+  .barra-charla { bottom: calc(58px + var(--teclado, 0px)); }
+  body.escribiendo .barra-charla { bottom: var(--teclado, 0px); }
+  html.escribiendo, body.escribiendo { overflow: hidden; overscroll-behavior: none; }
+  body.escribiendo header, body.escribiendo #tu-mes, body.escribiendo .aviso-app, body.escribiendo #marcados-cuantos { display: none; }
+  body.escribiendo main.concharla { position: fixed; left: 0; right: 0; top: var(--arriba, 0px); height: calc(var(--alto-visible, 100vh) - var(--alto-barra, 64px)); padding: 4px 12px 0 !important; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; }
+  body.escribiendo #cal-caja { position: static; flex-shrink: 0; }
+  body.escribiendo #charla { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.escribiendo #charla .mensajes { flex: 1; min-height: 0; max-height: none; }
+  body.escribiendo #charla-botones { margin: 6px 0 4px; flex-shrink: 0; }
+  body.escribiendo #cal-caja .d2 { height: 24px; }
+  body.escribiendo #cal-caja .cal-tit { margin-bottom: 2px; }
+  body.escribiendo #cal-caja .cal-tarjeta { padding: 6px 8px; }
+  body.escribiendo .guardar-mes { min-height: 36px; margin: 4px 0 0; font-size: 15px; border-radius: 10px; }
+  body.escribiendo #charla-botones .sugerencia { min-height: 34px; padding: 3px 12px; font-size: 14px; }
   .aviso-ia { font-size: 13px; color: #6B7280; margin-top: 6px; }
   /* Pantalla única (chat encendido): encabezado, calendario, chat y texto. Sin pestañas. */
   body.sin-nav nav { display: none; }
-  body.sin-nav .barra-charla { bottom: 0; }
-  body.sin-nav main.concharla { padding-bottom: 86px; }
+  body.sin-nav .barra-charla { bottom: var(--teclado, 0px); }
+  body.sin-nav main.concharla { padding-bottom: calc(var(--alto-barra, 70px) + 24px); }
   .cal-titulo { border: none; background: none; font: 700 17px system-ui, sans-serif; color: #111827; padding: 4px 2px; cursor: pointer; text-decoration: underline dotted #9CA3AF; text-underline-offset: 4px; }
   body.unica #btn-jefe { background: #FFD23F; color: #121826; border: none; font-weight: 700; border-radius: 8px; padding: 6px 12px; min-height: 36px; margin-right: 8px; }
   .btn-anio { border: 1px solid #D1D5DB; background: #fff; border-radius: 999px; padding: 5px 12px; font: 600 13px system-ui, sans-serif; color: #374151; cursor: pointer; min-height: 32px; }
@@ -246,7 +263,7 @@
 <nav id="nav" hidden></nav>
 <div id="guardando" hidden role="status">Guardando…</div>
 <script>
-window.GUARDIAS_CONFIG = {"servidor":"https://script.google.com/macros/s/AKfycbz7o_6xHt-R5AtmpyQqwwa8rpPt6Ra7hLf6owNOt-jf-jNOuLDMMVgP7r4jcOh0w1dq/exec","url_app":"https://gellinegarcia-cmd.github.io/ficha/","firebase":{"apiKey":"AIzaSyB_3AA35fiDRcNsSRfFOJVUDdpAo551Zuc","authDomain":"guardias-upa.firebaseapp.com","projectId":"guardias-upa","storageBucket":"guardias-upa.firebasestorage.app","messagingSenderId":"44210436745","appId":"1:44210436745:web:4d50d83aecbdcd77896458"},"vapidKey":"BE-1r89cGm5mONa8nqprE4BJtcCJAcDHusk4iW9GaUkZa7Oxjq4SV0xD-X41So1b-YofHgr7kJY7hMwTa8y5tuE","instalable":true,"version":"2026-12-16 16:41"};
+window.GUARDIAS_CONFIG = {"servidor":"https://script.google.com/macros/s/AKfycbz7o_6xHt-R5AtmpyQqwwa8rpPt6Ra7hLf6owNOt-jf-jNOuLDMMVgP7r4jcOh0w1dq/exec","url_app":"https://gellinegarcia-cmd.github.io/ficha/","firebase":{"apiKey":"AIzaSyB_3AA35fiDRcNsSRfFOJVUDdpAo551Zuc","authDomain":"guardias-upa.firebaseapp.com","projectId":"guardias-upa","storageBucket":"guardias-upa.firebasestorage.app","messagingSenderId":"44210436745","appId":"1:44210436745:web:4d50d83aecbdcd77896458"},"vapidKey":"BE-1r89cGm5mONa8nqprE4BJtcCJAcDHusk4iW9GaUkZa7Oxjq4SV0xD-X41So1b-YofHgr7kJY7hMwTa8y5tuE","instalable":true,"version":"2026-12-16 21:12"};
 (function () {
   const SERVIDOR = window.GUARDIAS_CONFIG.servidor;
   window.google = { script: { get run() {
@@ -595,6 +612,7 @@ function entrarCon(r, correo) {
 }
 function pantallaLogin(mensaje) {
   ocultarMarco();
+  ocultarBarraCharla();
   if (debeMostrarInstalacion()) return pantallaInstalar();
   vista = 'mes';
   const correo = campoCorreo(correoGuardado());
@@ -613,6 +631,7 @@ function pantallaLogin(mensaje) {
       if (r.elegir_pin) return pantallaElegirPin(correo.value);
       if (r.sin_correo) {
         boton.disabled = false;
+        if ($('btn-registrarme')) $('btn-registrarme').hidden = true; // un solo "Soy nuevo"
         caja.replaceChildren(el('div', { class: 'tarjeta', role: 'alert', id: 'l-sin-correo' },
           el('b', null, 'No encontré ese correo.'),
           el('div', { style: 'margin-top:10px' },
@@ -624,7 +643,7 @@ function pantallaLogin(mensaje) {
     }).withFailureHandler(() => fallar('No hay conexión. Probá de nuevo.')).entrarConCorreo(correo.value, pin.value);
   } }, el('label', { htmlFor: 'correo' }, 'Correo'), correo, el('label', { htmlFor: 'pin' }, 'PIN (4 números)'), pin, el('br'), boton);
   pintar(portada(), error, el('div', { class: 'tarjeta' }, form), caja,
-    el('button', { class: 'grande sec', id: 'btn-registrarme', onclick: () => pantallaAlta(correo.value) }, 'Soy nuevo → Registrarme'),
+    el('button', { class: 'grande sec', id: 'btn-registrarme', onclick: () => pantallaAlta(correo.value.trim().toLowerCase() === correoGuardado() ? '' : correo.value) }, 'Soy nuevo → Registrarme'),
     el('p', { class: 'suave', style: 'text-align:center' }, '¿Te olvidaste el PIN? Pedile al jefe que lo resetee.'));
   if (!correo.value) correo.focus();
 }
@@ -644,6 +663,7 @@ function nombreComoExcel(t) {
 }
 function pantallaUnaTarjeta(titulo, ayuda, form, error, extra) {
   ocultarMarco();
+  ocultarBarraCharla();
   if (vista !== 'sub-ingreso') { vista = 'sub-ingreso'; try { history.pushState({ ficha: 'sub-ingreso' }, ''); } catch (e) {} }
   pintar(botonAtras(() => pantallaLogin()), el('h2', null, titulo), ayuda ? el('p', { class: 'suave' }, ayuda) : null, error, extra || null, el('div', { class: 'tarjeta' }, form),
     el('button', { class: 'grande sec', type: 'button', onclick: () => pantallaLogin() }, 'Volver'));
@@ -674,7 +694,7 @@ function pantallaVincular(correo) {
   google.script.run.withSuccessHandler((lista) => {
     const error = el('div', { class: 'error', hidden: true, role: 'alert' });
     if (!lista.length) {
-      pantallaUnaTarjeta('Ya usaba Fichá', null, el('div', { id: 'v-sin-lista' }, 'No encontré tu nombre. Pedile al jefe que cargue tu correo en Mi servicio.'), error);
+      pantallaUnaTarjeta('Ya usaba Fichá', null, el('div', { id: 'v-sin-lista' }, 'No encontré tu nombre en la lista. Si sos nuevo, volvé y tocá «Soy nuevo → Registrarme».'), error);
       return;
     }
     const sel = el('select', { id: 'v-quien' }, el('option', { value: '' }, 'Elegí tu nombre…'), lista.map((m) => el('option', { value: m.id }, m.nombre)));
@@ -808,7 +828,28 @@ function pantallaInstalar(listo) {
   pintar(nodos);
 }
 
-function salir() { token = ''; escribir(''); datos = null; olvidarPaquete(); ponerNumeroEnIcono(); modoJefe = false; pantallaLogin(); }
+function salir() {
+  token = ''; escribir(''); datos = null; olvidarPaquete(); ponerNumeroEnIcono(); modoJefe = false;
+  // Nada del médico que salió queda a la vista: ni el chat, ni los días marcados, ni el mes que miraba.
+  marcados = new Set(); mesActual = null; ocultarBarraCharla(); document.body.classList.remove('con-marcados');
+  pantallaLogin();
+}
+// Resetear el PIN de un médico: dos toques (el primero pregunta), y dice qué pasa después.
+function botonResetearPin(m, despues) {
+  const b = el('button', { class: 'chico', type: 'button', 'data-resetear': m.id }, 'Resetear PIN');
+  let armado = false;
+  const resetear = accion(async () => {
+    await llamar('resetearPin', m.id);
+    // El aviso queda ahí mismo, a la vista (sin redibujar ni plegar la lista).
+    b.replaceWith(el('div', { class: 'aviso-ok', role: 'status', 'data-reseteado': m.id }, 'Listo: reseteé el PIN de ' + m.nombre + '. La próxima vez que entre con su correo elige uno nuevo. Avisale.'));
+  });
+  b.onclick = (ev) => {
+    if (armado) return resetear(ev);
+    armado = true; b.textContent = '¿Seguro? Tocá de nuevo'; b.classList.add('peligro');
+    setTimeout(() => { if (!b.disabled) { armado = false; b.textContent = 'Resetear PIN'; b.classList.remove('peligro'); } }, 6000);
+  };
+  return b;
+}
 
 // Si hay un paquete guardado en el celular, la app abre al instante con eso y actualiza de fondo.
 async function arrancar() {
@@ -1163,7 +1204,7 @@ async function verMes() {
     return;
   }
   const resto = esUnica() ? [tarjetaTuMes(d)] : restoDelMes(d);
-  pintar(bloqueAviso(), el('div', { id: 'cal-caja' }, calendarioMes(conBorrador(d, charlaDe(mes)))), ...resto, zonaCharla(d));
+  pintar(bloqueAviso(), el('div', { id: 'cal-caja' }, ...cajaCalendario(d, charlaDe(mes))), ...resto, zonaCharla(d));
   pintarCharla(d);
 }
 
@@ -1221,9 +1262,9 @@ function calendarioMes(d) {
   return el('div', { class: 'cal-tarjeta', id: 'calendario' },
     el('div', { class: 'cal-tit' },
       el('span', { class: 'cal-mes' },
-        el('button', { class: 'flecha', 'aria-label': 'Mes anterior', onclick: () => { mesActual = sumarMes(mesActual, -1); verMes(); } }, '‹'),
+        el('button', { class: 'flecha', 'aria-label': 'Mes anterior', onclick: () => irAlMes(sumarMes(mesActual, -1)) }, '‹'),
         esUnica() && d.charla ? el('button', { class: 'cal-titulo', 'aria-label': 'Resumen de ' + d.titulo, onclick: () => pedirResumen(d.mes) }, d.titulo) : el('b', null, d.titulo),
-        el('button', { class: 'flecha', 'aria-label': 'Mes siguiente', onclick: () => { mesActual = sumarMes(mesActual, 1); verMes(); } }, '›')),
+        el('button', { class: 'flecha', 'aria-label': 'Mes siguiente', onclick: () => irAlMes(sumarMes(mesActual, 1)) }, '›')),
       esUnica() && d.charla ? el('button', { class: 'btn-anio', id: 'btn-anio', onclick: () => ir('anio') }, 'Año')
         : el('small', { id: 'cal-resumen' }, resumenMes(d))),
     el('div', { class: 'cal cal2' }, celdas),
@@ -1243,7 +1284,7 @@ function tarjetaTuMes(d) {
   const cerrar = el('button', { class: 'tu-mes-x', type: 'button', 'aria-label': 'Cerrar', onclick: () => { try { localStorage.setItem(clave, firma); } catch (e) {} caja.remove(); } }, '✕');
   const b = t.boton;
   const accionBoton = !b ? null : b.accion === 'libres' ? () => ir('libres')
-    : b.accion === 'mesSiguiente' ? () => { mesActual = b.mes; verMes(); }
+    : b.accion === 'mesSiguiente' ? () => irAlMes(b.mes)
       : accion(async () => { const r = await llamar('pedirReemplazo'); aviso = { texto: r.mensaje }; verMes(); });
   caja.append(cerrar, el('div', { class: 'tu-mes-txt' }, t.frases.map((f) => el('p', null, f))),
     b ? el('button', { class: 'chico', id: 'tu-mes-boton', type: 'button', onclick: accionBoton }, b.texto) : '');
@@ -1258,16 +1299,22 @@ let marcadosMes = '';
 function marcarDia(d, dia) {
   if (marcados.has(dia.fecha)) marcados.delete(dia.fecha);
   else { marcados.add(dia.fecha); contarDia(d, dia); }
+  if (marcados.size && descartarPregunta(d.mes)) pintarCharla(d);
   pintarMarcados();
 }
 function marcarDiaSemana(d, col) {
   const fechas = d.dias.map((x) => x.fecha).filter((f) => (new Date(f + 'T12:00:00').getDay() + 6) % 7 === col);
   const todos = fechas.every((f) => marcados.has(f));
   fechas.forEach((f) => (todos ? marcados.delete(f) : marcados.add(f)));
+  if (marcados.size && descartarPregunta(d.mes)) pintarCharla(d);
   pintarMarcados();
 }
 function diaSiguiente(f) { const x = new Date(f + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); }
-function limpiarMarcados() { marcados = new Set(); pintarMarcados(); }
+function limpiarMarcados() {
+  marcados = new Set();
+  const d = paquete && paquete.meses && paquete.meses[mesActual];
+  if (d && $('charla-mensajes') && vista === 'mes') pintarCharla(d); else pintarMarcados();
+}
 function pintarMarcados() {
   document.querySelectorAll('.cal2 .d2[data-fecha]').forEach((b) => { const si = marcados.has(b.dataset.fecha); b.classList.toggle('marcado', si); b.setAttribute('aria-pressed', String(si)); });
   const barra = $('barra-charla');
@@ -1275,6 +1322,7 @@ function pintarMarcados() {
   let cuantos = $('marcados-cuantos');
   document.body.classList.toggle('con-marcados', !!(barra && marcados.size));
   if (marcados.size && $('sugeridas')) $('sugeridas').remove();
+  if (marcados.size && $('msj-pendiente')) { $('msj-pendiente').remove(); if ($('charla-botones')) $('charla-botones').replaceChildren(); }
   if (!marcados.size && barra && !$('sugeridas') && paquete && paquete.meses && paquete.meses[mesActual]) pintarSugeridas(paquete.meses[mesActual]);
   if (!barra || !marcados.size) { if (caja) caja.remove(); if (cuantos) cuantos.remove(); return; }
   if (!caja) { caja = el('div', { id: 'barra-dias', role: 'group', 'aria-label': 'Días elegidos' }); barra.insertBefore(caja, barra.firstChild); }
@@ -1309,7 +1357,7 @@ function contarDia(d, dia) {
     if (g.a_cubrir) partes.push('tu guardia queda a cubrir');
     else if (g.hago === false) partes.push('tu guardia la hace un compañero');
     else partes.push((g.clase === 'fija' ? 'tu fija' : g.clase === 'rfijo' ? 'tu reemplazo fijo' : 'un reemplazo') + ', ' + String(g.texto || '').replace(/^C /, '') +
-      ' (' + (g.borrador ? 'sin confirmar: tocá Confirmar ' + nombreMesLargo(d.mes).split(' ')[0].toLowerCase() : 'confirmado') + ')');
+      ' (' + (g.borrador ? 'sin guardar: tocá Guardar ' + nombreMesLargo(d.mes).split(' ')[0].toLowerCase() : 'guardado') + ')');
   });
   if (dia.vacaciones || dia.ausente_turno) partes.push(dia.ausencia_tipo === 'licencia' ? 'licencia' : 'vacaciones');
   const n = new Date(dia.fecha + 'T12:00:00');
@@ -1357,7 +1405,10 @@ function charlaDe(mes) {
   // Versión 2 del chat: lo viejo (mensajes y botones que quedaron esperando) se borra una vez; el borrador sin confirmar se conserva.
   try {
     const x = JSON.parse(localStorage.getItem(claveCharla(mes)) || 'null');
-    if (x && x.mes === mes && x.v === VERSION_CHAT) return x;
+    if (x && x.mes === mes && x.v === VERSION_CHAT) {
+      if ((x.botones || []).length && !(x.t > Date.now() - 30 * 60000) && sacarPregunta(x)) guardarCharla(x);
+      return x;
+    }
     if (x && x.mes === mes) {
       const limpia = { mes: mes, charla: null, historial: [], botones: [], planB: false, v: VERSION_CHAT };
       guardarCharla(limpia);
@@ -1366,7 +1417,27 @@ function charlaDe(mes) {
   } catch (e) {}
   return { mes: mes, charla: null, historial: [], botones: [], planB: false, v: VERSION_CHAT };
 }
-function guardarCharla(x) { try { localStorage.setItem(claveCharla(x.mes), JSON.stringify(x)); } catch (e) {} }
+function guardarCharla(x) { x.t = Date.now(); try { localStorage.setItem(claveCharla(x.mes), JSON.stringify(x)); } catch (e) {} }
+// Una sola pregunta con botones a la vez: la última. Si el médico marca días, toca una sugerencia o cambia de mes,
+// la pregunta anterior y sus botones se borran (también en lo que recuerda el servidor). Devuelve si había una.
+function botonesVisibles(estado) { return ((estado && estado.botones) || []).filter((b) => b.valor !== '__confirmar'); }
+function sacarPregunta(estado) {
+  if (!(estado.botones || []).length) return false;
+  const p = estado.historial.slice().reverse().find((m) => m.de === 'ficha' && m.pregunta);
+  if (p) estado.historial = estado.historial.filter((m) => m !== p);
+  estado.botones = [];
+  estado.sinResponder = null;
+  if (estado.charla) estado.charla.pendiente = null;
+  return true;
+}
+function descartarPregunta(mes) {
+  if (!mes || !datos) return false;
+  const estado = charlaDe(mes);
+  if (!sacarPregunta(estado)) return false;
+  guardarCharla(estado);
+  return true;
+}
+function irAlMes(nuevo) { descartarPregunta(mesActual); mesActual = nuevo; verMes(); }
 function olvidarCharla(mes) { try { localStorage.removeItem(claveCharla(mes)); } catch (e) {} }
 
 // El calendario muestra en vivo lo del borrador, encima de lo guardado.
@@ -1448,6 +1519,7 @@ function barraCharla(mes) {
       el('input', { id: 'charla-texto', type: 'text', placeholder: 'Decime tus fijas y reemplazos, o marcá los días y contame qué son', 'aria-label': 'Decime tus fijas y reemplazos, o marcá los días y contame qué son', enterkeyhint: 'send' }),
       el('button', { id: 'charla-enviar', type: 'submit', class: 'redondo', 'aria-label': 'Enviar' }));
     document.body.appendChild(barra);
+    if (window.ResizeObserver) new ResizeObserver(() => ajustarTeclado()).observe(barra);
     const texto = barra.querySelector('#charla-texto');
     const boton = barra.querySelector('#charla-enviar');
     const icono = () => {
@@ -1456,8 +1528,12 @@ function barraCharla(mes) {
       boton.setAttribute('aria-label', conTexto || !DICTADO ? 'Enviar' : 'Dictar');
     };
     texto.addEventListener('input', icono);
-    texto.addEventListener('focus', () => document.body.classList.add('escribiendo'));
-    texto.addEventListener('blur', () => setTimeout(() => document.body.classList.remove('escribiendo'), 150));
+    texto.addEventListener('focus', () => { document.body.classList.add('escribiendo'); document.documentElement.classList.add('escribiendo'); ajustarTeclado(); });
+    texto.addEventListener('blur', () => setTimeout(() => {
+      if (document.activeElement === texto) return;
+      document.body.classList.remove('escribiendo'); document.documentElement.classList.remove('escribiendo'); ajustarTeclado();
+      requestAnimationFrame(() => bajarAlFinal());
+    }, 150));
     barra.addEventListener('submit', (e) => {
       e.preventDefault();
       const t = texto.value.trim();
@@ -1475,6 +1551,23 @@ function barraCharla(mes) {
   pintarMarcados();
   return barra;
 }
+// Teclado del celular: la barra de texto queda pegada arriba del teclado y la pantalla se acomoda a lo que se ve
+// (Android con resizes-content achica la ventana; iPhone la tapa: ahí se usa visualViewport).
+function ajustarTeclado() {
+  const vv = window.visualViewport;
+  const raiz = document.documentElement.style;
+  const alto = vv ? vv.height : window.innerHeight;
+  const arriba = vv ? vv.offsetTop : 0;
+  const tapado = Math.max(0, Math.round(window.innerHeight - alto - arriba));
+  raiz.setProperty('--teclado', tapado + 'px');
+  raiz.setProperty('--alto-visible', Math.round(alto) + 'px');
+  raiz.setProperty('--arriba', Math.round(arriba) + 'px');
+  const barra = $('barra-charla');
+  if (barra && !barra.hidden) raiz.setProperty('--alto-barra', barra.offsetHeight + 'px');
+  if (document.body.classList.contains('escribiendo')) { if (window.scrollY) window.scrollTo(0, 0); bajarAlFinal(true); }
+}
+if (window.visualViewport) { window.visualViewport.addEventListener('resize', ajustarTeclado); window.visualViewport.addEventListener('scroll', ajustarTeclado); }
+window.addEventListener('resize', ajustarTeclado);
 function ocultarBarraCharla() { const b = $('barra-charla'); if (b) b.hidden = true; document.body.classList.remove('escribiendo'); }
 function svgIcono(tipo) {
   const svg = tipo === 'micro'
@@ -1519,23 +1612,24 @@ function pintarCharla(d) {
     // El chat arranca vacío: solo las sugerencias (y, si hay, lo que un compañero pide confirmar).
     caja.replaceChildren();
     $('charla-botones').replaceChildren();
-    if (!(estado.botones || []).length) mensajePendiente(d);
+    if (!botonesVisibles(estado).length && !marcados.size) mensajePendiente(d);
     pintarSugeridas(d);
     return;
   }
   caja.replaceChildren(...estado.historial.map((m) => el('div', { class: 'burbuja ' + (m.de === 'yo' ? 'yo' : 'ficha') }, m.texto)));
-  $('charla-botones').replaceChildren(...(estado.botones || []).map((b) => el('button', {
-    class: b.valor === '__confirmar' ? 'sugerencia confirmar' : 'sugerencia',
-    onclick: () => (b.valor === '__confirmar' ? confirmarCharla(d.mes) : b.valor === '__pin' ? abrirPin() : enviarCharla(d.mes, { boton: b.valor }, b.texto))
+  // Guardar va solo en el botón amarillo fijo: en el chat quedan las respuestas de la última pregunta y nada más.
+  $('charla-botones').replaceChildren(...botonesVisibles(estado).map((b) => el('button', {
+    class: 'sugerencia',
+    onclick: () => (b.valor === '__pin' ? abrirPin() : enviarCharla(d.mes, { boton: b.valor }, b.texto))
   }, b.texto)));
-  if (!(estado.botones || []).length) mensajePendiente(d);
+  if (!botonesVisibles(estado).length && !marcados.size) mensajePendiente(d);
   pintarSugeridas(d);
   bajarAlFinal();
 }
 // Lo que un compañero pide confirmar ("Ana dice que te cubre el 12. ¿Es así?"): un mensaje de Fichá, de a uno, solo si hay.
 function primerNombreDe(n) { return capitalLetra(String(n || '').trim().split(/\s+/)[0].toLowerCase()); }
 function mensajePendiente(d) {
-  const g = (d.pendientes || [])[0];
+  const g = (d.pendientes || []).slice().sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0))[0];
   if (!g) return;
   const f = new Date(g.fecha + 'T12:00:00');
   const dia = NOMBRES_DIA[f.getDay()] + ' ' + f.getDate();
@@ -1569,7 +1663,7 @@ function pintarSugeridas(d) {
   if (!barra) return;
   let caja = $('sugeridas');
   const estado = charlaDe(d.mes);
-  const ocupado = marcados.size || (estado.botones || []).length || $('msj-pendiente') || d.cerrado;
+  const ocupado = marcados.size || botonesVisibles(estado).length || $('msj-pendiente') || d.cerrado;
   if (ocupado) { if (caja) caja.remove(); return; }
   const tieneFijas = d.dias.some((y) => y.guardias.some((g) => g.clase === 'fija' || g.clase === 'rfijo'));
   const lista = d.confirmado ? [['Resumen del mes', null], ['Cubro a un compañero', 'Cubro a '], ['Me voy de vacaciones', 'Me voy de vacaciones del ']]
@@ -1577,6 +1671,7 @@ function pintarSugeridas(d) {
       : [['Cubro a un compañero', 'Cubro a '], ['Me voy de vacaciones', 'Me voy de vacaciones del '], ['Resumen del mes', null]];
   if (!caja) { caja = el('div', { id: 'sugeridas', role: 'group', 'aria-label': 'Sugerencias' }); barra.insertBefore(caja, $('charla-texto')); }
   caja.replaceChildren(...lista.map(([t, empieza]) => el('button', { type: 'button', onclick: () => {
+    if (descartarPregunta(d.mes)) pintarCharla(d);
     if (!empieza) return pedirResumen(d.mes);
     const input = $('charla-texto');
     input.value = empieza; input.focus(); input.dispatchEvent(new Event('input'));
@@ -1584,9 +1679,10 @@ function pintarSugeridas(d) {
 }
 
 // Lo último de la charla queda a la vista, arriba de la barra de texto (no debajo).
-function bajarAlFinal() {
+function bajarAlFinal(soloChat) {
   const caja = $('charla-mensajes');
   if (caja) caja.scrollTop = caja.scrollHeight;
+  if (soloChat || document.body.classList.contains('escribiendo')) return; // con teclado la página no se mueve: solo el chat
   const fin = $('charla-botones');
   if (fin) fin.scrollIntoView({ block: 'end' });
 }
@@ -1637,7 +1733,7 @@ function aplicarRespuestaCharla(estado, r) {
 async function confirmarCharla(mes) {
   if (charlaOcupada) return;
   const estado = charlaDe(mes);
-  estado.historial.push({ de: 'yo', texto: (estado.botones.find((b) => b.valor === '__confirmar') || {}).texto || 'Confirmar' });
+  estado.historial.push({ de: 'yo', texto: 'Guardar ' + nombreMesCorto(mes) });
   estado.botones = [];
   guardarCharla(estado);
   charlaOcupada = true;
@@ -1645,8 +1741,8 @@ async function confirmarCharla(mes) {
   let r;
   try { r = await llamar('confirmarMes', estado.charla, mes); } catch (e) {
     charlaOcupada = false;
-    estado.historial.push({ de: 'ficha', texto: e.message });
-    estado.botones = [{ texto: 'Probar de nuevo', valor: '__confirmar' }];
+    estado.historial.push({ de: 'ficha', texto: e.message + ' Probá de nuevo con «Guardar ' + nombreMesCorto(mes) + '».' });
+    estado.botones = [];
     guardarCharla(estado);
     return repintarCharla(mes);
   }
@@ -1654,13 +1750,26 @@ async function confirmarCharla(mes) {
   aplicarRespuestaCharla(estado, r);
   repintarCharla(mes);
 }
+// Un solo nombre para guardar en toda la app: "Guardar [mes]". El botón está fijo debajo del calendario mientras haya
+// algo cargado sin guardar (aunque el mes esté incompleto); al guardar desaparece hasta el próximo cambio.
+function nombreMesCorto(mes) { return nombreMesLargo(mes).split(' ')[0].toLowerCase(); }
+function haySinGuardar(d, estado) {
+  if (!d || d.cerrado) return false;
+  if (((estado.charla && estado.charla.cambios) || []).length) return true;
+  return !d.confirmado && (d.guardias || []).length > 0;
+}
+function cajaCalendario(d, estado) {
+  const cal = calendarioMes(conBorrador(d, estado));
+  if (!haySinGuardar(d, estado)) return [cal];
+  return [cal, el('button', { type: 'button', class: 'guardar-mes', id: 'btn-guardar-mes', onclick: () => confirmarCharla(d.mes) }, 'Guardar ' + nombreMesCorto(d.mes))];
+}
 // Redibuja el calendario (con el borrador) y el chat, sin mover la pantalla.
 function repintarCharla(mes, pensando) {
   if (vista !== 'mes' || mesActual !== mes) return;
   const d = paquete && paquete.meses && paquete.meses[mes];
   if (!mesValido(d)) return;
   const caja = $('cal-caja');
-  if (caja) caja.replaceChildren(calendarioMes(conBorrador(d, charlaDe(mes))));
+  if (caja) caja.replaceChildren(...cajaCalendario(d, charlaDe(mes)));
   pintarCharla(d);
   if (pensando) {
     $('charla-mensajes').appendChild(el('div', { class: 'burbuja ficha pensando', id: 'charla-pensando' }, '…'));
@@ -1932,7 +2041,7 @@ async function listaMedicosServicio(caja) {
       el('div', { style: 'display:flex;gap:6px;align-items:center' }, nombre,
         el('button', { class: 'chico', type: 'button', onclick: accion(async () => { await llamar('guardarMedico', { id: m.id, nombre: nombre.value, email: m.email }); aviso = { texto: 'Nombre corregido.' }; verServicio(); }) }, 'Corregir nombre')),
       el('div', { style: 'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap' },
-        m.email && !m.pin_reseteado ? el('button', { class: 'chico', type: 'button', 'data-resetear': m.id, onclick: accion(async () => { await llamar('resetearPin', m.id); aviso = { texto: 'Listo. ' + m.nombre + ' elige un PIN nuevo al entrar con su correo.' }; verServicio(); }) }, 'Resetear PIN')
+        m.email && !m.pin_reseteado ? botonResetearPin(m, verServicio)
           : el('span', { class: 'suave' }, m.pin_reseteado ? 'PIN reseteado: elige uno al entrar.' : 'Sin correo: no se puede resetear el PIN.'),
         m.id === datos.yo.id ? null : baja));
   };
@@ -2445,7 +2554,7 @@ function tarjetaMedico(m, d) {
     el('label', null, 'Nombre (como va a RRHH)'), nombre, el('label', null, 'Correo'), email, el('label', null, 'PIN'), pin,
     m.pin_pendiente ? el('div', { class: 'suave' }, 'Todavía no entró por primera vez.') : null,
     m.pin_reseteado ? el('div', { class: 'suave', 'data-pin-reseteado': 'si' }, 'PIN reseteado: elige uno nuevo al entrar con su correo.')
-      : m.email ? el('button', { class: 'chico', type: 'button', style: 'margin-top:6px', 'data-resetear': m.id, onclick: accion(async () => { await llamar('resetearPin', m.id); aviso = { texto: 'Listo. ' + m.nombre + ' elige un PIN nuevo al entrar con su correo.' }; verMedicos(); }) }, 'Resetear PIN')
+      : m.email ? botonResetearPin(m, verMedicos)
       : el('div', { class: 'suave' }, 'Para resetear el PIN, primero cargale el correo.'),
     el('label', null, 'Vínculo'), vinculo,
     el('label', null, activo, ' Activo'), el('label', null, admin, ' Administrador'), el('br'),
