@@ -168,7 +168,7 @@
   #sugeridas { flex-basis: 100%; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   #sugeridas button { white-space: nowrap; min-height: 36px; padding: 4px 9px; letter-spacing: -0.1px; border-radius: 999px; border: 1px solid #D1D5DB; background: #fff; font: 600 12.5px system-ui, -apple-system, sans-serif; color: #374151; cursor: pointer; }
   /* Tarjeta "Tu mes" */
-  .tu-mes { position: relative; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 14px; padding: 10px 40px 10px 14px; margin: 8px 0 4px; }
+  .tu-mes { position: relative; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 14px; padding: 10px 14px; margin: 8px 0 4px; }
   .tu-mes p { margin: 0; font-size: 15px; line-height: 1.35; color: #111827; }
   .tu-mes p + p { margin-top: 4px; }
   .tu-mes .chico { margin-top: 8px; }
@@ -265,7 +265,7 @@
 <nav id="nav" hidden></nav>
 <div id="guardando" hidden role="status">Guardando…</div>
 <script>
-window.GUARDIAS_CONFIG = {"servidor":"https://script.google.com/macros/s/AKfycbz7o_6xHt-R5AtmpyQqwwa8rpPt6Ra7hLf6owNOt-jf-jNOuLDMMVgP7r4jcOh0w1dq/exec","url_app":"https://gellinegarcia-cmd.github.io/ficha/","firebase":{"apiKey":"AIzaSyB_3AA35fiDRcNsSRfFOJVUDdpAo551Zuc","authDomain":"guardias-upa.firebaseapp.com","projectId":"guardias-upa","storageBucket":"guardias-upa.firebasestorage.app","messagingSenderId":"44210436745","appId":"1:44210436745:web:4d50d83aecbdcd77896458"},"vapidKey":"BE-1r89cGm5mONa8nqprE4BJtcCJAcDHusk4iW9GaUkZa7Oxjq4SV0xD-X41So1b-YofHgr7kJY7hMwTa8y5tuE","instalable":true,"version":"2026-12-16 21:40"};
+window.GUARDIAS_CONFIG = {"servidor":"https://script.google.com/macros/s/AKfycbz7o_6xHt-R5AtmpyQqwwa8rpPt6Ra7hLf6owNOt-jf-jNOuLDMMVgP7r4jcOh0w1dq/exec","url_app":"https://gellinegarcia-cmd.github.io/ficha/","firebase":{"apiKey":"AIzaSyB_3AA35fiDRcNsSRfFOJVUDdpAo551Zuc","authDomain":"guardias-upa.firebaseapp.com","projectId":"guardias-upa","storageBucket":"guardias-upa.firebasestorage.app","messagingSenderId":"44210436745","appId":"1:44210436745:web:4d50d83aecbdcd77896458"},"vapidKey":"BE-1r89cGm5mONa8nqprE4BJtcCJAcDHusk4iW9GaUkZa7Oxjq4SV0xD-X41So1b-YofHgr7kJY7hMwTa8y5tuE","instalable":true,"version":"2026-12-16 21:58"};
 (function () {
   const SERVIDOR = window.GUARDIAS_CONFIG.servidor;
   window.google = { script: { get run() {
@@ -1205,7 +1205,7 @@ async function verMes() {
     $('app').classList.remove('concharla');
     return;
   }
-  const resto = esUnica() ? [tarjetaTuMes(d)] : restoDelMes(d);
+  const resto = esUnica() ? [] : restoDelMes(d);
   pintar(bloqueAviso(), el('div', { id: 'cal-caja' }, ...cajaCalendario(d, charlaDe(mes))), ...resto, zonaCharla(d));
   pintarCharla(d);
 }
@@ -1277,19 +1277,23 @@ function calendarioMes(d) {
 // Pantalla única: lo único que queda fuera del chat es lo que un compañero le pide confirmar.
 // Tarjeta "Tu mes" (debajo del calendario): máximo 2 frases que arma el servidor con datos reales. Se cierra con ✕
 // y vuelve a aparecer cuando cambian los datos.
-function tarjetaTuMes(d) {
-  const t = d.tu_mes;
-  if (!t || !t.frases || !t.frases.length) return null;
-  const clave = 'ficha_tumes_' + d.mes;
-  const firma = JSON.stringify(t.frases);
-  try { if (localStorage.getItem(clave) === firma) return null; } catch (e) {}
+function tarjetaTuMes(d, estado) {
+  const t = d.tu_mes || { frases: [] };
+  let frases = (t.frases || []).slice();
+  // Lo sin guardar va primero (lo sabe el celular, no el servidor).
+  if (estado && haySinGuardar(d, estado)) {
+    const nom = nombreMesCorto(d.mes);
+    frases = [((estado.charla && estado.charla.cambios) || []).length ? 'Tenés cambios sin guardar: tocá Guardar ' + nom + '.' : 'Todavía no guardaste ' + nom + ': tocá Guardar ' + nom + '.']
+      .concat(frases.filter((f) => !/está completo|en orden/.test(f)));
+  }
+  frases = frases.slice(0, 2);
+  if (!frases.length) return null;
   const caja = el('div', { class: 'tu-mes', id: 'tu-mes', role: 'status' });
-  const cerrar = el('button', { class: 'tu-mes-x', type: 'button', 'aria-label': 'Cerrar', onclick: () => { try { localStorage.setItem(clave, firma); } catch (e) {} caja.remove(); } }, '✕');
   const b = t.boton;
   const accionBoton = !b ? null : b.accion === 'libres' ? () => ir('libres')
     : b.accion === 'mesSiguiente' ? () => irAlMes(b.mes)
       : accion(async () => { const r = await llamar('pedirReemplazo'); aviso = { texto: r.mensaje }; verMes(); });
-  caja.append(cerrar, el('div', { class: 'tu-mes-txt' }, t.frases.map((f) => el('p', null, f))),
+  caja.append(el('div', { class: 'tu-mes-txt' }, frases.map((f) => el('p', null, f))),
     b ? el('button', { class: 'chico', id: 'tu-mes-boton', type: 'button', onclick: accionBoton }, b.texto) : '');
   return caja;
 }
@@ -1666,7 +1670,7 @@ function pintarSugeridas(d) {
   if (!barra) return;
   let caja = $('sugeridas');
   const estado = charlaDe(d.mes);
-  const ocupado = marcados.size || botonesVisibles(estado).length || $('msj-pendiente') || d.cerrado;
+  const ocupado = marcados.size || d.cerrado;
   if (ocupado) { if (caja) caja.remove(); return; }
   const tieneFijas = d.dias.some((y) => y.guardias.some((g) => g.clase === 'fija' || g.clase === 'rfijo'));
   const lista = d.confirmado ? [['Resumen del mes', null], ['Cubro a un compañero', 'Cubro a '], ['Me voy de vacaciones', 'Me voy de vacaciones del ']]
@@ -1763,8 +1767,9 @@ function haySinGuardar(d, estado) {
 }
 function cajaCalendario(d, estado) {
   const cal = calendarioMes(conBorrador(d, estado));
-  if (!haySinGuardar(d, estado)) return [cal];
-  return [cal, el('button', { type: 'button', class: 'guardar-mes', id: 'btn-guardar-mes', onclick: () => confirmarCharla(d.mes) }, 'Guardar ' + nombreMesCorto(d.mes))];
+  const tarjeta = esUnica() ? tarjetaTuMes(d, estado) : null;
+  if (!haySinGuardar(d, estado)) return [cal, tarjeta].filter(Boolean);
+  return [cal, tarjeta, el('button', { type: 'button', class: 'guardar-mes', id: 'btn-guardar-mes', onclick: () => confirmarCharla(d.mes) }, 'Guardar ' + nombreMesCorto(d.mes))];
 }
 // Redibuja el calendario (con el borrador) y el chat, sin mover la pantalla.
 function repintarCharla(mes, pensando) {
